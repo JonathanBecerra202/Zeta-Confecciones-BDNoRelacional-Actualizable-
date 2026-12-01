@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo.database import Database
 
-from ..database import get_db, get_next_sequence, write_audit_log
+from ..database import get_db, get_next_sequence
 from ..schemas import ClientCreate, ClientOut, ClientUpdate, MeasurementCreate, MeasurementOut
 from ..security import CurrentUser, get_current_user
 
@@ -22,7 +22,7 @@ def list_clients(
 @router.post("", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
 def create_client(
     body: ClientCreate,
-    user: CurrentUser = Depends(get_current_user),
+    _: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> ClientOut:
     if body.department_id is not None:
@@ -46,16 +46,6 @@ def create_client(
         "department_id": int(body.department_id) if body.department_id is not None else None,
     }
     db["client"].insert_one(doc)
-    write_audit_log(
-        db,
-        table_name="client",
-        operation="INSERT",
-        record_id=client_id,
-        data_before=None,
-        data_after=doc,
-        user_id=user.user_id,
-        db_user=user.db_user_label,
-    )
     return ClientOut(**doc)
 
 
@@ -63,7 +53,7 @@ def create_client(
 def update_client(
     client_id: int,
     body: ClientUpdate,
-    user: CurrentUser = Depends(get_current_user),
+    _: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> ClientOut:
     existing = db["client"].find_one({"client_id": client_id}, {"_id": 0})
@@ -82,16 +72,6 @@ def update_client(
         updates["updated_at"] = datetime.now(timezone.utc)
         db["client"].update_one({"client_id": client_id}, {"$set": updates})
         updated = db["client"].find_one({"client_id": client_id}, {"_id": 0})
-        write_audit_log(
-            db,
-            table_name="client",
-            operation="UPDATE",
-            record_id=client_id,
-            data_before=existing,
-            data_after=updated,
-            user_id=user.user_id,
-            db_user=user.db_user_label,
-        )
     else:
         updated = existing
 
@@ -120,7 +100,7 @@ def list_measurements(
 def create_measurement(
     client_id: int,
     body: MeasurementCreate,
-    user: CurrentUser = Depends(get_current_user),
+    _: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> MeasurementOut:
     if not db["client"].find_one({"client_id": client_id}, {"_id": 1}):
@@ -134,14 +114,4 @@ def create_measurement(
         "client_id": int(client_id),
     }
     db.measurement.insert_one(doc)
-    write_audit_log(
-        db,
-        table_name="measurement",
-        operation="INSERT",
-        record_id=measurement_id,
-        data_before=None,
-        data_after=doc,
-        user_id=user.user_id,
-        db_user=user.db_user_label,
-    )
     return MeasurementOut(**doc)
