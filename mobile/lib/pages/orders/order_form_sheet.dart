@@ -44,7 +44,8 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
     _clientId = o?.clientId ?? widget.clientId;
     _description = TextEditingController(text: o?.description ?? '');
     _quantity = TextEditingController(text: '${o?.quantity ?? 1}');
-    _price = TextEditingController(text: o == null ? '' : moneyField(o.unitPrice));
+    _price =
+        TextEditingController(text: o == null ? '' : moneyField(o.unitPrice));
     _notes = TextEditingController(text: o?.notes ?? '');
     _measurementId = o?.measurementId;
     _embroidery = o?.embroidery ?? false;
@@ -63,7 +64,8 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
 
   Future<void> _pickDate() async {
     final now = today();
-    final first = (_delivery != null && _delivery!.isBefore(now)) ? _delivery! : now;
+    final first =
+        (_delivery != null && _delivery!.isBefore(now)) ? _delivery! : now;
     final picked = await showDatePicker(
       context: context,
       initialDate: _delivery ?? now,
@@ -74,7 +76,8 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
   }
 
   Future<void> _pickClient() async {
-    final id = await showZSheet<int>(context, (_) => ClientPickerSheet(selectedId: _clientId));
+    final id = await showZSheet<int>(
+        context, (_) => ClientPickerSheet(selectedId: _clientId));
     if (id != null) {
       setState(() {
         _clientId = id;
@@ -131,7 +134,11 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
       ref.invalidate(ordersProvider);
       if (mounted) {
         Navigator.pop(context);
-        toast(context, _editing ? 'Pedido actualizado correctamente' : 'Pedido creado correctamente');
+        toast(
+            context,
+            _editing
+                ? 'Pedido actualizado correctamente'
+                : 'Pedido creado correctamente');
       }
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
@@ -146,7 +153,8 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
     final priceLocked = _editing && !isAdmin;
     final measurements = _clientId == null
         ? const <Measurement>[]
-        : (ref.watch(measurementsProvider(_clientId!)).valueOrNull ?? const <Measurement>[]);
+        : (ref.watch(measurementsProvider(_clientId!)).valueOrNull ??
+            const <Measurement>[]);
     final qty = int.tryParse(_quantity.text.trim()) ?? 0;
     final unit = parseMoney(_price.text) ?? 0;
 
@@ -165,7 +173,8 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
                   suffixIcon: Icon(Icons.search_rounded, color: Z.muted),
                 ),
                 child: Text(
-                  ref.watch(clientMapProvider)[_clientId]?.fullName ?? 'Buscar y seleccionar cliente',
+                  ref.watch(clientMapProvider)[_clientId]?.fullName ??
+                      'Buscar y seleccionar cliente',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: nunito(14, color: _clientId == null ? Z.muted : Z.ink),
@@ -208,7 +217,8 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [MoneyInputFormatter()],
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(hintText: '0', prefixText: '\$ '),
+                decoration:
+                    const InputDecoration(hintText: '0', prefixText: '\$ '),
               ),
             ),
           ),
@@ -216,18 +226,23 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
         if (priceLocked)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text('Solo un administrador puede cambiar el precio unitario.',
+            child: Text(
+                'Solo un administrador puede cambiar el precio unitario.',
                 style: nunito(11, color: Z.muted)),
           ),
         Container(
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Z.soft, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(
+              color: Z.soft, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Text('Total del pedido', style: nunito(12, weight: FontWeight.w700)),
+            Text('Total del pedido',
+                style: nunito(12, weight: FontWeight.w700)),
             const Spacer(),
             Text(
-              money(priceLocked ? (widget.initial!.unitPrice * qty) : (qty * unit)),
+              money(priceLocked
+                  ? (widget.initial!.unitPrice * qty)
+                  : (qty * unit)),
               style: nunito(15, weight: FontWeight.w800, color: Z.ink),
             ),
           ]),
@@ -240,9 +255,11 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
             child: InputDecorator(
               decoration: InputDecoration(
                 suffixIcon: _delivery == null
-                    ? const Icon(Icons.calendar_today_rounded, size: 18, color: Z.muted)
+                    ? const Icon(Icons.calendar_today_rounded,
+                        size: 18, color: Z.muted)
                     : IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18, color: Z.muted),
+                        icon: const Icon(Icons.close_rounded,
+                            size: 18, color: Z.muted),
                         onPressed: () => setState(() => _delivery = null),
                       ),
               ),
@@ -257,13 +274,20 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
           ZField(
             label: 'Medidas asociadas',
             child: DropdownButtonFormField<int?>(
-              value: measurements.any((m) => m.id == _measurementId) ? _measurementId : null,
+              initialValue: measurements.any((m) => m.id == _measurementId)
+                  ? _measurementId
+                  : null,
               isExpanded: true,
-              hint: Text(measurements.isEmpty ? 'El cliente no tiene medidas' : 'Sin medidas asociadas'),
+              hint: Text(measurements.isEmpty
+                  ? 'El cliente no tiene medidas'
+                  : 'Sin medidas asociadas'),
               items: [
-                const DropdownMenuItem<int?>(value: null, child: Text('Sin medidas asociadas')),
+                const DropdownMenuItem<int?>(
+                    value: null, child: Text('Sin medidas asociadas')),
                 for (final m in measurements)
-                  DropdownMenuItem<int?>(value: m.id, child: Text('Toma del ${shortDate(m.takenAt)}')),
+                  DropdownMenuItem<int?>(
+                      value: m.id,
+                      child: Text('Toma del ${shortDate(m.takenAt)}')),
               ],
               onChanged: (v) => setState(() => _measurementId = v),
             ),
@@ -272,10 +296,11 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
           ZField(
             label: 'Estado del pedido',
             child: DropdownButtonFormField<OrderStatus>(
-              value: _status,
+              initialValue: _status,
               isExpanded: true,
               items: [
-                for (final s in OrderStatus.values) DropdownMenuItem(value: s, child: Text(s.label)),
+                for (final s in OrderStatus.values)
+                  DropdownMenuItem(value: s, child: Text(s.label)),
               ],
               onChanged: (v) => setState(() => _status = v ?? _status),
             ),
@@ -287,26 +312,34 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
             minLines: 2,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Detalles de confección, logo, colores…'),
+            decoration: const InputDecoration(
+                hintText: 'Detalles de confección, logo, colores…'),
           ),
         ),
         SwitchListTile(
           value: _embroidery,
           onChanged: (v) => setState(() => _embroidery = v),
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          activeColor: Z.brandDark,
-          title: Text('Lleva bordado', style: nunito(14, weight: FontWeight.w800, color: Z.ink)),
+          activeThumbColor: Z.brandDark,
+          title: Text('Lleva bordado',
+              style: nunito(14, weight: FontWeight.w800, color: Z.ink)),
         ),
         if (_error != null)
           Container(
             margin: const EdgeInsets.only(top: 6, bottom: 8),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Z.roseSoft, borderRadius: BorderRadius.circular(14)),
-            child: Text(_error!, style: nunito(12, weight: FontWeight.w700, color: Z.rose)),
+            decoration: BoxDecoration(
+                color: Z.roseSoft, borderRadius: BorderRadius.circular(14)),
+            child: Text(_error!,
+                style: nunito(12, weight: FontWeight.w700, color: Z.rose)),
           ),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: ZButton(label: 'Cancelar', secondary: true, onPressed: () => Navigator.pop(context))),
+          Expanded(
+              child: ZButton(
+                  label: 'Cancelar',
+                  secondary: true,
+                  onPressed: () => Navigator.pop(context))),
           const SizedBox(width: 10),
           Expanded(
             child: ZButton(
@@ -325,9 +358,13 @@ class _OrderFormSheetState extends ConsumerState<OrderFormSheet> {
 /// Acepta solo números enteros positivos (quita ceros iniciales y signos).
 class _PositiveIntFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    var t = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').replaceFirst(RegExp(r'^0+'), '');
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    var t = newValue.text
+        .replaceAll(RegExp(r'[^0-9]'), '')
+        .replaceFirst(RegExp(r'^0+'), '');
     if (t.length > 4) t = t.substring(0, 4);
-    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+    return TextEditingValue(
+        text: t, selection: TextSelection.collapsed(offset: t.length));
   }
 }

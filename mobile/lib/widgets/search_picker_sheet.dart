@@ -14,7 +14,8 @@ class PickerItem {
 
   /// Grupo al que pertenece (p. ej. la organización de una dependencia).
   final int? groupId;
-  const PickerItem({required this.id, required this.title, this.subtitle, this.groupId});
+  const PickerItem(
+      {required this.id, required this.title, this.subtitle, this.groupId});
 }
 
 /// Resultado del selector. `id == null` significa "Todas" (limpiar filtro).
@@ -95,7 +96,8 @@ class _SearchPickerSheetState extends State<SearchPickerSheet> {
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
     final available = media.size.height - keyboard - 140;
-    final height = math.max(240.0, math.min(media.size.height * 0.8, available));
+    final height =
+        math.max(240.0, math.min(media.size.height * 0.8, available));
 
     final list = widget.items
         .where((i) => _groupId == null || i.groupId == _groupId)
@@ -109,13 +111,16 @@ class _SearchPickerSheetState extends State<SearchPickerSheet> {
         height: height,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Eyebrow(widget.eyebrow),
-                  Text(widget.title, style: display(23)),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Eyebrow(widget.eyebrow),
+                      Text(widget.title, style: display(23)),
+                    ]),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
@@ -135,16 +140,24 @@ class _SearchPickerSheetState extends State<SearchPickerSheet> {
             if (widget.groups.isNotEmpty) ...[
               const SizedBox(height: 10),
               DropdownButtonFormField<int?>(
-                value: widget.groups.any((g) => g.id == _groupId) ? _groupId : null,
+                initialValue: widget.groups.any((g) => g.id == _groupId)
+                    ? _groupId
+                    : null,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.filter_list_rounded, color: Z.muted),
+                  prefixIcon:
+                      const Icon(Icons.filter_list_rounded, color: Z.muted),
                   labelText: 'Filtrar por ${widget.groupLabel.toLowerCase()}',
                 ),
                 items: [
-                  DropdownMenuItem<int?>(value: null, child: Text('Todas las ${widget.groupLabel.toLowerCase()}s')),
+                  DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text(
+                          'Todas las ${widget.groupLabel.toLowerCase()}s')),
                   for (final g in widget.groups)
-                    DropdownMenuItem<int?>(value: g.id, child: Text(g.title, overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem<int?>(
+                        value: g.id,
+                        child: Text(g.title, overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (v) => setState(() => _groupId = v),
               ),
@@ -167,7 +180,8 @@ class _SearchPickerSheetState extends State<SearchPickerSheet> {
                             title: widget.allLabel!,
                             subtitle: null,
                             selected: widget.selectedId == null,
-                            onTap: () => Navigator.pop(context, const PickerResult(null)),
+                            onTap: () => Navigator.pop(
+                                context, const PickerResult(null)),
                           );
                         }
                         final item = list[index - (showAll ? 1 : 0)];
@@ -175,7 +189,8 @@ class _SearchPickerSheetState extends State<SearchPickerSheet> {
                           title: item.title,
                           subtitle: item.subtitle,
                           selected: item.id == widget.selectedId,
-                          onTap: () => Navigator.pop(context, PickerResult(item.id)),
+                          onTap: () =>
+                              Navigator.pop(context, PickerResult(item.id)),
                         );
                       },
                     ),
@@ -192,7 +207,11 @@ class _Row extends StatelessWidget {
   final String? subtitle;
   final bool selected;
   final VoidCallback onTap;
-  const _Row({required this.title, this.subtitle, required this.selected, required this.onTap});
+  const _Row(
+      {required this.title,
+      this.subtitle,
+      required this.selected,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -211,17 +230,23 @@ class _Row extends StatelessWidget {
               ),
               child: Row(children: [
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: nunito(14, weight: FontWeight.w800, color: Z.ink)),
-                    if (subtitle != null)
-                      Text(subtitle!,
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: nunito(11, color: Z.muted)),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: nunito(14,
+                                weight: FontWeight.w800, color: Z.ink)),
+                        if (subtitle != null)
+                          Text(subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: nunito(11, color: Z.muted)),
+                      ]),
                 ),
-                if (selected) const Icon(Icons.check_circle_rounded, color: Z.brandDark),
+                if (selected)
+                  const Icon(Icons.check_circle_rounded, color: Z.brandDark),
               ]),
             ),
           ),
@@ -253,7 +278,8 @@ class PickerField extends StatelessWidget {
         decoration: InputDecoration(
           suffixIcon: hasValue && onClear != null
               ? IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 18, color: Z.muted),
+                  icon:
+                      const Icon(Icons.close_rounded, size: 18, color: Z.muted),
                   onPressed: onClear,
                 )
               : const Icon(Icons.search_rounded, color: Z.muted),

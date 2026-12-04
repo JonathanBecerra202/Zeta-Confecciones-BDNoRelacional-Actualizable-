@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +17,12 @@ import '../../widgets/user_avatar.dart';
 
 /// Credenciales de una contraseña temporal recién generada.
 /// [warning] avisa de algo que no salió del todo bien (p. ej. la foto no se subió).
-typedef Credentials = ({String name, String email, String password, String? warning});
+typedef Credentials = ({
+  String name,
+  String email,
+  String password,
+  String? warning
+});
 
 /// Solo Admin (la base de datos y la Edge Function lo verifican en el servidor).
 /// Lista paginada con búsqueda y filtros, alta, edición y restablecer contraseña.
@@ -57,12 +61,14 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         includeInactive: _includeInactive,
       );
 
-  bool get _filtering => _search.trim().isNotEmpty || _role != null || _includeInactive;
+  bool get _filtering =>
+      _search.trim().isNotEmpty || _role != null || _includeInactive;
 
   void _goToPage(int p) {
     setState(() => _page = p);
     if (_scroll.hasClients) {
-      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     }
   }
 
@@ -78,14 +84,16 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Future<void> _create() async {
-    final created = await showZSheet<Credentials>(context, (_) => const _CreateUserSheet());
+    final created =
+        await showZSheet<Credentials>(context, (_) => const _CreateUserSheet());
     if (created != null && mounted) {
       await showCredentialsDialog(context, created, isReset: false);
     }
   }
 
   Future<void> _edit(ManagedUser u) async {
-    final reset = await showZSheet<Credentials>(context, (_) => _EditUserSheet(user: u));
+    final reset =
+        await showZSheet<Credentials>(context, (_) => _EditUserSheet(user: u));
     if (reset != null && mounted) {
       await showCredentialsDialog(context, reset, isReset: true);
     }
@@ -104,7 +112,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Z.ink),
-        title: Text('Más', style: nunito(14, weight: FontWeight.w800, color: Z.brandDark)),
+        title: Text('Más',
+            style: nunito(14, weight: FontWeight.w800, color: Z.brandDark)),
       ),
       body: RefreshIndicator(
         color: Z.brandDark,
@@ -119,10 +128,14 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             PageTitle(
               eyebrow: 'Administración',
               title: 'Usuarios',
-              subtitle: total == null ? 'Cuentas de acceso' : '$total usuario${total == 1 ? '' : 's'}',
-              trailing: RoundAction(icon: Icons.person_add_alt_1_rounded, onTap: _create),
+              subtitle: total == null
+                  ? 'Cuentas de acceso'
+                  : '$total usuario${total == 1 ? '' : 's'}',
+              trailing: RoundAction(
+                  icon: Icons.person_add_alt_1_rounded, onTap: _create),
             ),
-            SearchField(hint: 'Buscar por nombre o correo…', onChanged: _onSearch),
+            SearchField(
+                hint: 'Buscar por nombre o correo…', onChanged: _onSearch),
             const SizedBox(height: 12),
             SizedBox(
               height: 38,
@@ -145,10 +158,13 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       decoration: BoxDecoration(
                         color: active ? Z.brandDark : Colors.white,
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: active ? Z.brandDark : Z.border),
+                        border:
+                            Border.all(color: active ? Z.brandDark : Z.border),
                       ),
                       child: Text(label,
-                          style: nunito(12, weight: FontWeight.w800, color: active ? Colors.white : Z.body)),
+                          style: nunito(12,
+                              weight: FontWeight.w800,
+                              color: active ? Colors.white : Z.body)),
                     ),
                   );
                 },
@@ -161,8 +177,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 _page = 0;
               }),
               contentPadding: EdgeInsets.zero,
-              activeColor: Z.brandDark,
-              title: Text('Mostrar usuarios inactivos', style: nunito(13, weight: FontWeight.w800, color: Z.ink)),
+              activeThumbColor: Z.brandDark,
+              title: Text('Mostrar usuarios inactivos',
+                  style: nunito(13, weight: FontWeight.w800, color: Z.ink)),
             ),
             AsyncView<ManagedUsersPage>(
               value: usersAsync,
@@ -186,7 +203,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   );
                 }
                 return Column(children: [
-                  for (final u in result.users) _UserRow(user: u, isMe: u.id == me, onTap: () => _edit(u)),
+                  for (final u in result.users)
+                    _UserRow(user: u, isMe: u.id == me, onTap: () => _edit(u)),
                   PaginationBar(
                     page: _page,
                     pageCount: pageCountFor(result.total),
@@ -220,27 +238,42 @@ class _UserRow extends StatelessWidget {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: Z.border)),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Z.border)),
             child: Row(children: [
               UserAvatar(name: user.fullName, url: user.avatarUrl, size: 44),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(isMe ? '${user.fullName} (tú)' : user.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: nunito(14, weight: FontWeight.w800, color: Z.ink)),
-                  Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: nunito(11, color: Z.muted)),
-                  if (user.createdAt != null)
-                    Text('Creado el ${shortDate(user.createdAt!.toLocal())}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: nunito(10, color: Z.muted)),
-                  const SizedBox(height: 5),
-                  Wrap(spacing: 6, runSpacing: 4, children: [
-                    _Pill(user.roleLabel, Z.soft, Z.brandDark),
-                    if (!user.active) const _Pill('Inactivo', Color(0xFFF1F1F1), Color(0xFF777777)),
-                    if (user.mustChangePassword) const _Pill('Contraseña temporal', Z.amberSoft, Z.amber),
-                  ]),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isMe ? '${user.fullName} (tú)' : user.fullName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: nunito(14,
+                              weight: FontWeight.w800, color: Z.ink)),
+                      Text(user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: nunito(11, color: Z.muted)),
+                      if (user.createdAt != null)
+                        Text(
+                            'Creado el ${shortDate(user.createdAt!.toLocal())}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: nunito(10, color: Z.muted)),
+                      const SizedBox(height: 5),
+                      Wrap(spacing: 6, runSpacing: 4, children: [
+                        _Pill(user.roleLabel, Z.soft, Z.brandDark),
+                        if (!user.active)
+                          const _Pill(
+                              'Inactivo', Color(0xFFF1F1F1), Color(0xFF777777)),
+                        if (user.mustChangePassword)
+                          const _Pill(
+                              'Contraseña temporal', Z.amberSoft, Z.amber),
+                      ]),
+                    ]),
               ),
               const Icon(Icons.chevron_right_rounded, color: Z.arrow),
             ]),
@@ -259,50 +292,75 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-        child: Text(text, style: nunito(10, weight: FontWeight.w800, color: fg)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+        child:
+            Text(text, style: nunito(10, weight: FontWeight.w800, color: fg)),
       );
 }
 
 /// Muestra el correo y la contraseña temporal para entregárselos al usuario.
-Future<void> showCredentialsDialog(BuildContext context, Credentials c, {required bool isReset}) {
-  final text = 'Zeta Confecciones\nCorreo: ${c.email}\nContraseña temporal: ${c.password}';
+Future<void> showCredentialsDialog(BuildContext context, Credentials c,
+    {required bool isReset}) {
+  final text =
+      'Zeta Confecciones\nCorreo: ${c.email}\nContraseña temporal: ${c.password}';
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(isReset ? 'Contraseña restablecida' : 'Usuario creado', style: display(19)),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Entrega estos datos a ${c.name}. Al ingresar, la app le pedirá elegir su propia contraseña.',
-            style: nunito(13)),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Z.bg, borderRadius: BorderRadius.circular(14)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Correo', style: nunito(10, weight: FontWeight.w800, color: Z.muted)),
-            SelectableText(c.email, style: nunito(13, weight: FontWeight.w800, color: Z.ink)),
+      title: Text(isReset ? 'Contraseña restablecida' : 'Usuario creado',
+          style: display(19)),
+      content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                'Entrega estos datos a ${c.name}. Al ingresar, la app le pedirá elegir su propia contraseña.',
+                style: nunito(13)),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: Z.bg, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Correo',
+                        style: nunito(10,
+                            weight: FontWeight.w800, color: Z.muted)),
+                    SelectableText(c.email,
+                        style:
+                            nunito(13, weight: FontWeight.w800, color: Z.ink)),
+                    const SizedBox(height: 8),
+                    Text('Contraseña temporal',
+                        style: nunito(10,
+                            weight: FontWeight.w800, color: Z.muted)),
+                    SelectableText(c.password,
+                        style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700)),
+                  ]),
+            ),
             const SizedBox(height: 8),
-            Text('Contraseña temporal', style: nunito(10, weight: FontWeight.w800, color: Z.muted)),
-            SelectableText(c.password,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 16, fontWeight: FontWeight.w700)),
+            Text('Esta contraseña no se volverá a mostrar.',
+                style: nunito(11, color: Z.muted)),
+            if (c.warning != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                    color: Z.amberSoft,
+                    borderRadius: BorderRadius.circular(12)),
+                child: Text(c.warning!,
+                    style: nunito(12, weight: FontWeight.w700, color: Z.amber)),
+              ),
+            ],
           ]),
-        ),
-        const SizedBox(height: 8),
-        Text('Esta contraseña no se volverá a mostrar.', style: nunito(11, color: Z.muted)),
-        if (c.warning != null) ...[
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Z.amberSoft, borderRadius: BorderRadius.circular(12)),
-            child: Text(c.warning!, style: nunito(12, weight: FontWeight.w700, color: Z.amber)),
-          ),
-        ],
-      ]),
       actions: [
         TextButton.icon(
           onPressed: () async {
@@ -314,7 +372,8 @@ Future<void> showCredentialsDialog(BuildContext context, Credentials c, {require
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text('Listo', style: nunito(14, weight: FontWeight.w800, color: Z.brandDark)),
+          child: Text('Listo',
+              style: nunito(14, weight: FontWeight.w800, color: Z.brandDark)),
         ),
       ],
     ),
@@ -342,10 +401,14 @@ class _RoleChoice extends StatelessWidget {
               decoration: BoxDecoration(
                 color: active ? Z.soft : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: active ? Z.brandDark : Z.border, width: active ? 1.6 : 1),
+                border: Border.all(
+                    color: active ? Z.brandDark : Z.border,
+                    width: active ? 1.6 : 1),
               ),
               child: Text(label,
-                  style: nunito(13, weight: FontWeight.w800, color: active ? Z.brandDark : Z.body)),
+                  style: nunito(13,
+                      weight: FontWeight.w800,
+                      color: active ? Z.brandDark : Z.body)),
             ),
           ),
         ),
@@ -370,10 +433,15 @@ Future<({Uint8List bytes, String type})?> pickAvatarImage() async {
     imageQuality: 85,
   );
   if (file == null) return null;
-  final type = AvatarService.contentTypeFor(mime: file.mimeType, fileName: file.name);
-  if (type == null) throw Exception('Formato no admitido. Usa una imagen JPG, PNG o WebP.');
+  final type =
+      AvatarService.contentTypeFor(mime: file.mimeType, fileName: file.name);
+  if (type == null) {
+    throw Exception('Formato no admitido. Usa una imagen JPG, PNG o WebP.');
+  }
   final bytes = await file.readAsBytes();
-  if (bytes.length > AvatarService.maxBytes) throw Exception('La imagen supera los 2 MB.');
+  if (bytes.length > AvatarService.maxBytes) {
+    throw Exception('La imagen supera los 2 MB.');
+  }
   return (bytes: bytes, type: type);
 }
 
@@ -407,7 +475,8 @@ class _PhotoSection extends StatelessWidget {
             const SizedBox(
               width: 96,
               height: 96,
-              child: CircularProgressIndicator(strokeWidth: 3, color: Z.brandDark),
+              child:
+                  CircularProgressIndicator(strokeWidth: 3, color: Z.brandDark),
             ),
         ]),
         const SizedBox(height: 8),
@@ -420,8 +489,10 @@ class _PhotoSection extends StatelessWidget {
           if (hasPhoto && onRemove != null)
             TextButton.icon(
               onPressed: busy ? null : onRemove,
-              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Z.rose),
-              label: const Text('Eliminar fotografía', style: TextStyle(color: Z.rose)),
+              icon: const Icon(Icons.delete_outline_rounded,
+                  size: 18, color: Z.rose),
+              label: const Text('Eliminar fotografía',
+                  style: TextStyle(color: Z.rose)),
             ),
         ]),
       ]),
@@ -436,8 +507,10 @@ class _ErrorBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Z.roseSoft, borderRadius: BorderRadius.circular(14)),
-        child: Text(message, style: nunito(12, weight: FontWeight.w700, color: Z.rose)),
+        decoration: BoxDecoration(
+            color: Z.roseSoft, borderRadius: BorderRadius.circular(14)),
+        child: Text(message,
+            style: nunito(12, weight: FontWeight.w700, color: Z.rose)),
       );
 }
 
@@ -453,7 +526,8 @@ class _CreateUserSheet extends ConsumerStatefulWidget {
 class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
   final _name = TextEditingController();
   final _email = TextEditingController();
-  late final TextEditingController _password = TextEditingController(text: generateTempPassword());
+  late final TextEditingController _password =
+      TextEditingController(text: generateTempPassword());
   String _role = 'Employee';
   Uint8List? _photo;
   String? _photoType;
@@ -504,15 +578,16 @@ class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
       _saving = true;
     });
     try {
-      final newId = await ref
-          .read(userAdminServiceProvider)
-          .createUser(email: email, password: password, fullName: name, role: _role);
+      final newId = await ref.read(userAdminServiceProvider).createUser(
+          email: email, password: password, fullName: name, role: _role);
       // La cuenta ya existe. La foto es opcional: si falla la subida, el usuario
       // queda creado sin foto y se avisa, en lugar de dejar el alta a medias.
       String? warning;
       if (_photo != null) {
         try {
-          await ref.read(avatarServiceProvider).upload(newId, _photo!, _photoType!);
+          await ref
+              .read(avatarServiceProvider)
+              .upload(newId, _photo!, _photoType!);
         } catch (_) {
           warning = 'El usuario se creó, pero la fotografía no se pudo subir. '
               'Puedes agregarla desde «Editar usuario».';
@@ -521,7 +596,8 @@ class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
       ref.invalidate(managedUsersProvider);
       ref.invalidate(userNamesProvider);
       if (mounted) {
-        Navigator.pop<Credentials>(context, (name: name, email: email, password: password, warning: warning));
+        Navigator.pop<Credentials>(context,
+            (name: name, email: email, password: password, warning: warning));
       }
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
@@ -553,7 +629,8 @@ class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
           child: TextField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() {}), // actualiza las iniciales si no hay foto
+            onChanged: (_) =>
+                setState(() {}), // actualiza las iniciales si no hay foto
             decoration: const InputDecoration(hintText: 'Ej. Ana Gómez'),
           ),
         ),
@@ -565,7 +642,10 @@ class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
             decoration: const InputDecoration(hintText: 'nombre@correo.com'),
           ),
         ),
-        ZField(label: 'Rol', child: _RoleChoice(value: _role, onChanged: (r) => setState(() => _role = r))),
+        ZField(
+            label: 'Rol',
+            child: _RoleChoice(
+                value: _role, onChanged: (r) => setState(() => _role = r))),
         ZField(
           label: 'Contraseña temporal *',
           child: TextField(
@@ -573,7 +653,8 @@ class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
             decoration: InputDecoration(
               suffixIcon: IconButton(
                 tooltip: 'Generar otra',
-                onPressed: () => setState(() => _password.text = generateTempPassword()),
+                onPressed: () =>
+                    setState(() => _password.text = generateTempPassword()),
                 icon: const Icon(Icons.refresh_rounded, color: Z.brandDark),
               ),
             ),
@@ -587,7 +668,11 @@ class _CreateUserSheetState extends ConsumerState<_CreateUserSheet> {
           ),
         ),
         if (_error != null) _ErrorBox(_error!),
-        ZButton(label: 'Crear usuario', icon: Icons.check_rounded, loading: _saving, onPressed: _save),
+        ZButton(
+            label: 'Crear usuario',
+            icon: Icons.check_rounded,
+            loading: _saving,
+            onPressed: _save),
       ],
     );
   }
@@ -604,7 +689,8 @@ class _EditUserSheet extends ConsumerStatefulWidget {
 }
 
 class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
-  late final TextEditingController _name = TextEditingController(text: widget.user.fullName);
+  late final TextEditingController _name =
+      TextEditingController(text: widget.user.fullName);
   late String _role = widget.user.role;
   late bool _active = widget.user.active;
   late String? _avatarUrl = widget.user.avatarUrl;
@@ -739,7 +825,10 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
     try {
       await ref.read(userAdminServiceProvider).setPassword(u.id, temp);
       ref.invalidate(managedUsersProvider);
-      if (mounted) Navigator.pop<Credentials>(context, (name: u.fullName, email: u.email, password: temp, warning: null));
+      if (mounted) {
+        Navigator.pop<Credentials>(context,
+            (name: u.fullName, email: u.email, password: temp, warning: null));
+      }
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
     } finally {
@@ -772,24 +861,33 @@ class _EditUserSheetState extends ConsumerState<_EditUserSheet> {
         ),
         ZField(
           label: 'Rol',
-          child: _RoleChoice(value: _role, onChanged: me ? null : (r) => setState(() => _role = r)),
+          child: _RoleChoice(
+              value: _role,
+              onChanged: me ? null : (r) => setState(() => _role = r)),
         ),
         SwitchListTile(
           value: _active,
           onChanged: me ? null : (v) => setState(() => _active = v),
           contentPadding: EdgeInsets.zero,
-          activeColor: Z.brandDark,
-          title: Text('Usuario activo', style: nunito(14, weight: FontWeight.w800, color: Z.ink)),
-          subtitle: Text('Si está inactivo no puede ingresar a la app', style: nunito(11, color: Z.muted)),
+          activeThumbColor: Z.brandDark,
+          title: Text('Usuario activo',
+              style: nunito(14, weight: FontWeight.w800, color: Z.ink)),
+          subtitle: Text('Si está inactivo no puede ingresar a la app',
+              style: nunito(11, color: Z.muted)),
         ),
         if (me)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text('Es tu propia cuenta: no puedes quitarte el rol de administrador ni desactivarte.',
+            child: Text(
+                'Es tu propia cuenta: no puedes quitarte el rol de administrador ni desactivarte.',
                 style: nunito(11, color: Z.muted)),
           ),
         if (_error != null) _ErrorBox(_error!),
-        ZButton(label: 'Guardar cambios', icon: Icons.check_rounded, loading: _saving, onPressed: _save),
+        ZButton(
+            label: 'Guardar cambios',
+            icon: Icons.check_rounded,
+            loading: _saving,
+            onPressed: _save),
         if (!me) ...[
           const SizedBox(height: 10),
           ZButton(

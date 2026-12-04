@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
@@ -76,9 +75,10 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final orders = (ref.watch(ordersProvider).valueOrNull ?? const <GarmentOrder>[])
-        .where((o) => o.hasBalance || o.id == widget.orderId)
-        .toList();
+    final orders =
+        (ref.watch(ordersProvider).valueOrNull ?? const <GarmentOrder>[])
+            .where((o) => o.hasBalance || o.id == widget.orderId)
+            .toList();
     final clients = ref.watch(clientMapProvider);
     final selected = orders.where((o) => o.id == _orderId).isEmpty
         ? null
@@ -100,14 +100,15 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
           ZField(
             label: 'Pedido',
             child: DropdownButtonFormField<int>(
-              value: selected?.id,
+              initialValue: selected?.id,
               isExpanded: true,
               hint: const Text('Seleccionar pedido'),
               items: [
                 for (final o in orders)
                   DropdownMenuItem(
                     value: o.id,
-                    child: Text('#${o.id} · ${clients[o.clientId]?.fullName ?? '—'}',
+                    child: Text(
+                        '#${o.id} · ${clients[o.clientId]?.fullName ?? '—'}',
                         overflow: TextOverflow.ellipsis),
                   ),
               ],
@@ -123,11 +124,14 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
             Container(
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Z.soft, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                  color: Z.soft, borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
-                Text('Saldo disponible', style: nunito(12, weight: FontWeight.w700)),
+                Text('Saldo disponible',
+                    style: nunito(12, weight: FontWeight.w700)),
                 const Spacer(),
-                Text(money(selected.balance), style: nunito(15, weight: FontWeight.w800, color: Z.ink)),
+                Text(money(selected.balance),
+                    style: nunito(15, weight: FontWeight.w800, color: Z.ink)),
               ]),
             ),
           ZField(
@@ -140,7 +144,9 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
               decoration: InputDecoration(
                 hintText: '0',
                 prefixText: '\$ ',
-                errorText: tooMuch ? 'El abono no puede superar el saldo disponible.' : null,
+                errorText: tooMuch
+                    ? 'El abono no puede superar el saldo disponible.'
+                    : null,
               ),
             ),
           ),
@@ -148,8 +154,11 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: TextButton(
-                onPressed: () => setState(() => _amount.text = moneyField(selected.balance)),
-                child: Text('Pagar saldo completo', style: nunito(12, weight: FontWeight.w800, color: Z.brandDark)),
+                onPressed: () =>
+                    setState(() => _amount.text = moneyField(selected.balance)),
+                child: Text('Pagar saldo completo',
+                    style: nunito(12,
+                        weight: FontWeight.w800, color: Z.brandDark)),
               ),
             ),
           ZField(
@@ -157,15 +166,18 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
             child: TextField(
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Ej. Adelanto, primera cuota'),
+              decoration: const InputDecoration(
+                  hintText: 'Ej. Adelanto, primera cuota'),
             ),
           ),
           if (_error != null)
             Container(
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Z.roseSoft, borderRadius: BorderRadius.circular(14)),
-              child: Text(_error!, style: nunito(12, weight: FontWeight.w700, color: Z.rose)),
+              decoration: BoxDecoration(
+                  color: Z.roseSoft, borderRadius: BorderRadius.circular(14)),
+              child: Text(_error!,
+                  style: nunito(12, weight: FontWeight.w700, color: Z.rose)),
             ),
           ZButton(
             label: 'Guardar',

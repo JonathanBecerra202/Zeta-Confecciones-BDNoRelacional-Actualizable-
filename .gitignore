@@ -1,6 +1,7 @@
 @"
-# Entregables locales
+# Entregables locales y editor
 para entrega/
+.vscode/
 
 # Python / Backend
 venv/

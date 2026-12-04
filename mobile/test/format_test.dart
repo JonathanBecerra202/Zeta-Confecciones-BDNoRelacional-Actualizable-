@@ -1,10 +1,11 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zeta_confecciones_mobile/core/api_client.dart';
 import 'package:zeta_confecciones_mobile/core/format.dart';
 import 'package:zeta_confecciones_mobile/models/models.dart';
 
-GarmentOrder _order({String? delivery, OrderStatus status = OrderStatus.pending}) => GarmentOrder(
+GarmentOrder _order(
+        {String? delivery, OrderStatus status = OrderStatus.pending}) =>
+    GarmentOrder(
       id: 1,
       description: 'x',
       totalPrice: 100,
@@ -35,9 +36,15 @@ void main() {
 
     test('MoneyInputFormatter agrupa miles', () {
       final f = MoneyInputFormatter();
-      final r = f.formatEditUpdate(TextEditingValue.empty, const TextEditingValue(text: '1234567'));
+      final r = f.formatEditUpdate(
+          TextEditingValue.empty, const TextEditingValue(text: '1234567'));
       expect(r.text, '1.234.567');
-      expect(f.formatEditUpdate(TextEditingValue.empty, const TextEditingValue(text: 'a')).text, '');
+      expect(
+          f
+              .formatEditUpdate(
+                  TextEditingValue.empty, const TextEditingValue(text: 'a'))
+              .text,
+          '');
     });
   });
 
@@ -68,9 +75,17 @@ void main() {
     test('dueLabel', () {
       final t = today();
       expect(dueLabel(_order(delivery: isoDate(t))), 'Hoy');
-      expect(dueLabel(_order(delivery: isoDate(t.add(const Duration(days: 1))))), 'Mañana');
-      expect(dueLabel(_order(delivery: isoDate(t.subtract(const Duration(days: 1))))), 'Venció hace 1 día');
-      expect(dueLabel(_order(delivery: isoDate(t.subtract(const Duration(days: 3))))), 'Venció hace 3 días');
+      expect(
+          dueLabel(_order(delivery: isoDate(t.add(const Duration(days: 1))))),
+          'Mañana');
+      expect(
+          dueLabel(
+              _order(delivery: isoDate(t.subtract(const Duration(days: 1))))),
+          'Venció hace 1 día');
+      expect(
+          dueLabel(
+              _order(delivery: isoDate(t.subtract(const Duration(days: 3))))),
+          'Venció hace 3 días');
       expect(dueLabel(_order()), 'Sin fecha de entrega');
       expect(dueLabel(_order(status: OrderStatus.delivered)), 'Entregado');
       expect(dueLabel(_order(status: OrderStatus.cancelled)), 'Cancelado');
@@ -78,15 +93,24 @@ void main() {
 
     test('isOverdue', () {
       final t = today();
-      expect(isOverdue(_order(delivery: isoDate(t.subtract(const Duration(days: 2))))), isTrue);
-      expect(isOverdue(_order(delivery: isoDate(t.add(const Duration(days: 2))))), isFalse);
-      expect(isOverdue(_order(delivery: '2020-01-01', status: OrderStatus.delivered)), isFalse);
+      expect(
+          isOverdue(
+              _order(delivery: isoDate(t.subtract(const Duration(days: 2))))),
+          isTrue);
+      expect(
+          isOverdue(_order(delivery: isoDate(t.add(const Duration(days: 2))))),
+          isFalse);
+      expect(
+          isOverdue(
+              _order(delivery: '2020-01-01', status: OrderStatus.delivered)),
+          isFalse);
     });
   });
 
   group('friendlyError', () {
     test('ApiException conserva el mensaje', () {
-      expect(friendlyError(const ApiException(400, 'Dato inválido')), 'Dato inválido');
+      expect(friendlyError(const ApiException(400, 'Dato inválido')),
+          'Dato inválido');
     });
 
     test('errores de red', () {
@@ -95,7 +119,8 @@ void main() {
     });
 
     test('fecha pasada y duplicados', () {
-      expect(friendlyError(Exception('chk_delivery_date_not_past')), contains('anterior a hoy'));
+      expect(friendlyError(Exception('chk_delivery_date_not_past')),
+          contains('anterior a hoy'));
       expect(friendlyError(Exception('duplicate key')), contains('Ya existe'));
     });
 
