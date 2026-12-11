@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pymongo.database import Database
 
 from ..config import get_settings
-from ..database import get_db
+from ..database import get_db, write_audit_log
 from ..schemas import AvatarUploadOut
 from ..security import CurrentUser, require_admin
 
@@ -71,6 +71,17 @@ async def upload_avatar(
 
     avatar_url = f"/static/avatars/{user_id}/{filename}"
     db.profile.update_one({"user_id": user_id}, {"$set": {"avatar_path": avatar_url}})
+    updated = db.profile.find_one({"user_id": user_id}, {"_id": 0})
+    write_audit_log(
+        db,
+        table_name="profile",
+        operation="UPDATE",
+        record_id=user_id,
+        data_before=existing,
+        data_after=updated,
+        user_id=admin.user_id,
+        db_user=admin.db_user_label,
+    )
     return AvatarUploadOut(avatar_path=avatar_url, avatar_url=avatar_url)
 
 
@@ -89,3 +100,14 @@ def delete_avatar(
         shutil.rmtree(user_dir, ignore_errors=True)
 
     db.profile.update_one({"user_id": user_id}, {"$set": {"avatar_path": None}})
+    updated = db.profile.find_one({"user_id": user_id}, {"_id": 0})
+    write_audit_log(
+        db,
+        table_name="profile",
+        operation="UPDATE",
+        record_id=user_id,
+        data_before=existing,
+        data_after=updated,
+        user_id=admin.user_id,
+        db_user=admin.db_user_label,
+    )

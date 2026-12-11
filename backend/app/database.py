@@ -174,19 +174,19 @@ def write_audit_log(
     data_after: dict[str, Any] | None,
     user_id: str | None,
     db_user: str,
-) -> dict[str, Any]:
+) -> None:
     """Insert an audit_log record matching the strict MongoDB $jsonSchema."""
     audit_id = get_next_sequence(db, "audit_log")
-    doc = {
-        "audit_log_id": int(audit_id),
-        "table_name": table_name,
-        "operation": operation,
-        "record_id": str(record_id) if record_id is not None else None,
-        "data_before": sanitize_for_audit(data_before),
-        "data_after": sanitize_for_audit(data_after),
-        "logged_at": datetime.now(timezone.utc),
-        "user_id": user_id,
-        "db_user": db_user,
-    }
-    db.audit_log.insert_one(doc)
-    return doc
+    db.audit_log.insert_one(
+        {
+            "audit_log_id": int(audit_id),
+            "table_name": table_name,
+            "operation": operation,
+            "record_id": str(record_id) if record_id is not None else None,
+            "data_before": sanitize_for_audit(data_before),
+            "data_after": sanitize_for_audit(data_after),
+            "logged_at": datetime.now(timezone.utc),
+            "user_id": user_id,
+            "db_user": db_user,
+        }
+    )

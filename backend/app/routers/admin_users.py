@@ -6,7 +6,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pymongo.database import Database
 
-from ..database import get_db
+from ..database import get_db, write_audit_log
 from ..schemas import (
     CreateUserRequest,
     ManagedUserOut,
@@ -117,6 +117,16 @@ def create_user(
         "avatar_path": None,
     }
     db.profile.insert_one(new_doc)
+    write_audit_log(
+        db,
+        table_name="profile",
+        operation="INSERT",
+        record_id=new_doc["user_id"],
+        data_before=None,
+        data_after=new_doc,
+        user_id=admin.user_id,
+        db_user=admin.db_user_label,
+    )
     return _to_managed_user(new_doc, id_to_name)
 
 
@@ -155,6 +165,16 @@ def update_user(
     if updates:
         db.profile.update_one({"user_id": user_id}, {"$set": updates})
         updated = db.profile.find_one({"user_id": user_id}, {"_id": 0})
+        write_audit_log(
+            db,
+            table_name="profile",
+            operation="UPDATE",
+            record_id=user_id,
+            data_before=existing,
+            data_after=updated,
+            user_id=admin.user_id,
+            db_user=admin.db_user_label,
+        )
     else:
         updated = existing
 
@@ -181,6 +201,17 @@ def set_user_password(
                 "must_change_password": True,
             }
         },
+    )
+    updated = db.profile.find_one({"user_id": user_id}, {"_id": 0})
+    write_audit_log(
+        db,
+        table_name="profile",
+        operation="UPDATE",
+        record_id=user_id,
+        data_before=existing,
+        data_after=updated,
+        user_id=admin.user_id,
+        db_user=admin.db_user_label,
     )
 
 

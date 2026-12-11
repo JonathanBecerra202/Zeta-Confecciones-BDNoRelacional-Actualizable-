@@ -282,14 +282,6 @@ class PaymentOut(BaseModel):
 # Audit Log
 # ---------------------------------------------------------------------------
 
-class AuditLogCreate(BaseModel):
-    table_name: str = Field(min_length=1)
-    operation: Literal["INSERT", "UPDATE", "DELETE"]
-    record_id: str | None = None
-    before: dict[str, Any] | None = None
-    after: dict[str, Any] | None = None
-
-
 class AuditLogOut(BaseModel):
     audit_log_id: int
     table_name: str

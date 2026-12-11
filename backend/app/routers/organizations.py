@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo.database import Database
 
-from ..database import get_db, get_next_sequence
+from ..database import get_db, get_next_sequence, write_audit_log
 from ..schemas import OrganizationCreate, OrganizationOut, OrganizationUpdate
 from ..security import CurrentUser, get_current_user
 
@@ -22,7 +22,7 @@ def list_organizations(
 @router.post("", response_model=OrganizationOut, status_code=status.HTTP_201_CREATED)
 def create_organization(
     body: OrganizationCreate,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> OrganizationOut:
     org_id = get_next_sequence(db, "organization")
@@ -32,6 +32,16 @@ def create_organization(
         "created_at": datetime.now(timezone.utc),
     }
     db.organization.insert_one(doc)
+    write_audit_log(
+        db,
+        table_name="organization",
+        operation="INSERT",
+        record_id=org_id,
+        data_before=None,
+        data_after=doc,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
     return OrganizationOut(**doc)
 
 
@@ -39,7 +49,7 @@ def create_organization(
 def update_organization(
     organization_id: int,
     body: OrganizationUpdate,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> OrganizationOut:
     existing = db.organization.find_one({"organization_id": organization_id}, {"_id": 0})
@@ -53,6 +63,16 @@ def update_organization(
         {"$set": {"name": body.name}},
     )
     updated = db.organization.find_one({"organization_id": organization_id}, {"_id": 0})
+    write_audit_log(
+        db,
+        table_name="organization",
+        operation="UPDATE",
+        record_id=organization_id,
+        data_before=existing,
+        data_after=updated,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
     assert updated is not None
     return OrganizationOut(**updated)
 
@@ -60,7 +80,7 @@ def update_organization(
 @router.delete("/{organization_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_organization(
     organization_id: int,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> None:
     existing = db.organization.find_one({"organization_id": organization_id}, {"_id": 0})
@@ -76,3 +96,13 @@ def delete_organization(
         )
 
     db.organization.delete_one({"organization_id": organization_id})
+    write_audit_log(
+        db,
+        table_name="organization",
+        operation="DELETE",
+        record_id=organization_id,
+        data_before=existing,
+        data_after=None,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )

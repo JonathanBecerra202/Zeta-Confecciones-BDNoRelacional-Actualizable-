@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo.database import Database
 
-from ..database import get_db
+from ..database import get_db, write_audit_log
 from ..schemas import ChangePasswordRequest, LoginRequest, TokenOut, UserMeOut
 from ..security import (
     CurrentUser,
@@ -92,6 +92,17 @@ def change_password(
     db.profile.update_one(
         {"user_id": user.user_id},
         {"$set": {"password_hash": new_hash, "must_change_password": False}},
+    )
+    updated = db.profile.find_one({"user_id": user.user_id}, {"_id": 0})
+    write_audit_log(
+        db,
+        table_name="profile",
+        operation="UPDATE",
+        record_id=user.user_id,
+        data_before=profile,
+        data_after=updated,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
     )
 
 

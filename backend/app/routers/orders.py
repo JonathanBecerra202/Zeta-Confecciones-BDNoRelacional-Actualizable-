@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo.database import Database
 
-from ..database import get_db, get_next_sequence
+from ..database import get_db, get_next_sequence, write_audit_log
 from ..schemas import (
     GarmentOrderCreate,
     GarmentOrderOut,
@@ -123,7 +123,7 @@ def list_orders(
 @router.post("/orders", response_model=GarmentOrderOut, status_code=status.HTTP_201_CREATED)
 def create_order(
     body: GarmentOrderCreate,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> GarmentOrderOut:
     if not db["client"].find_one({"client_id": body.client_id}, {"_id": 1}):
@@ -161,6 +161,16 @@ def create_order(
         "embroidery": bool(body.embroidery),
     }
     db.garment_order.insert_one(doc)
+    write_audit_log(
+        db,
+        table_name="garment_order",
+        operation="INSERT",
+        record_id=order_id,
+        data_before=None,
+        data_after=doc,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
     return _serialize_order(doc)
 
 
@@ -168,7 +178,7 @@ def create_order(
 def update_order(
     order_id: int,
     body: GarmentOrderUpdate,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> GarmentOrderOut:
     existing = db.garment_order.find_one({"garment_order_id": order_id}, {"_id": 0})
@@ -209,6 +219,16 @@ def update_order(
     if updates:
         db.garment_order.update_one({"garment_order_id": order_id}, {"$set": updates})
         updated = db.garment_order.find_one({"garment_order_id": order_id}, {"_id": 0})
+        write_audit_log(
+            db,
+            table_name="garment_order",
+            operation="UPDATE",
+            record_id=order_id,
+            data_before=existing,
+            data_after=updated,
+            user_id=user.user_id,
+            db_user=user.db_user_label,
+        )
     else:
         updated = existing
 
@@ -219,15 +239,39 @@ def update_order(
 @router.delete("/orders/{order_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_order(
     order_id: int,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> None:
     existing = db.garment_order.find_one({"garment_order_id": order_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado.")
 
-    db.payment.delete_many({"garment_order_id": order_id})
+    payments = list(db.payment.find({"garment_order_id": order_id}, {"_id": 0}))
+    if payments:
+        db.payment.delete_many({"garment_order_id": order_id})
+        for p in payments:
+            write_audit_log(
+                db,
+                table_name="payment",
+                operation="DELETE",
+                record_id=p["payment_id"],
+                data_before=p,
+                data_after=None,
+                user_id=user.user_id,
+                db_user=user.db_user_label,
+            )
+
     db.garment_order.delete_one({"garment_order_id": order_id})
+    write_audit_log(
+        db,
+        table_name="garment_order",
+        operation="DELETE",
+        record_id=order_id,
+        data_before=existing,
+        data_after=None,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -254,7 +298,7 @@ def list_payments(
 def create_payment(
     order_id: int,
     body: PaymentCreate,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> PaymentOut:
     order_before = db.garment_order.find_one({"garment_order_id": order_id}, {"_id": 0})
@@ -278,12 +322,34 @@ def create_payment(
         "garment_order_id": int(order_id),
     }
     db.payment.insert_one(payment_doc)
-    _recalculate_order_payments(db, order_id)
+    write_audit_log(
+        db,
+        table_name="payment",
+        operation="INSERT",
+        record_id=payment_id,
+        data_before=None,
+        data_after=payment_doc,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
+
+    order_after = _recalculate_order_payments(db, order_id)
+    write_audit_log(
+        db,
+        table_name="garment_order",
+        operation="UPDATE",
+        record_id=order_id,
+        data_before=order_before,
+        data_after=order_after,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
     return PaymentOut(**payment_doc)
 
 
 def _delete_payment_impl(
     db: Database,
+    user: CurrentUser,
     payment_id: int,
     expected_order_id: int | None = None,
 ) -> None:
@@ -296,26 +362,48 @@ def _delete_payment_impl(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Abono no encontrado.")
 
     order_id = int(payment["garment_order_id"])
-    db.payment.delete_one({"payment_id": payment_id})
+    order_before = db.garment_order.find_one({"garment_order_id": order_id}, {"_id": 0})
 
-    if db.garment_order.find_one({"garment_order_id": order_id}, {"_id": 1}):
-        _recalculate_order_payments(db, order_id)
+    db.payment.delete_one({"payment_id": payment_id})
+    write_audit_log(
+        db,
+        table_name="payment",
+        operation="DELETE",
+        record_id=payment_id,
+        data_before=payment,
+        data_after=None,
+        user_id=user.user_id,
+        db_user=user.db_user_label,
+    )
+
+    if order_before:
+        order_after = _recalculate_order_payments(db, order_id)
+        write_audit_log(
+            db,
+            table_name="garment_order",
+            operation="UPDATE",
+            record_id=order_id,
+            data_before=order_before,
+            data_after=order_after,
+            user_id=user.user_id,
+            db_user=user.db_user_label,
+        )
 
 
 @router.delete("/orders/{order_id}/payments/{payment_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_order_payment(
     order_id: int,
     payment_id: int,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> None:
-    _delete_payment_impl(db, payment_id, expected_order_id=order_id)
+    _delete_payment_impl(db, user, payment_id, expected_order_id=order_id)
 
 
 @router.delete("/payments/{payment_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_payment(
     payment_id: int,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> None:
-    _delete_payment_impl(db, payment_id)
+    _delete_payment_impl(db, user, payment_id)

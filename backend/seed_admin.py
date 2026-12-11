@@ -4,7 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import uuid
 
-from app.database import ensure_profile_schema_and_indexes, get_db
+from app.database import ensure_profile_schema_and_indexes, get_db, write_audit_log
 from app.security import hash_password
 
 
@@ -46,6 +46,16 @@ def main() -> None:
         "avatar_path": None,
     }
     db.profile.insert_one(doc)
+    write_audit_log(
+        db,
+        table_name="profile",
+        operation="INSERT",
+        record_id=user_id,
+        data_before=None,
+        data_after=doc,
+        user_id=None,
+        db_user="seed_admin",
+    )
     print(f"Admin creado exitosamente: {email_normalized} (user_id={user_id})")
 
 
