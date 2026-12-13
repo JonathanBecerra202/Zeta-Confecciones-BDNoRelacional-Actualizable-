@@ -21,6 +21,18 @@ class _OrganizationsPageState extends ConsumerState<OrganizationsPage> {
   final _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    // Al abrir la pantalla se vuelven a pedir los datos a la API, porque el
+    // provider se mantiene vivo (lo observa MorePage) y mostraría datos viejos.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(organizationsProvider);
+      ref.invalidate(departmentsProvider);
+    });
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();

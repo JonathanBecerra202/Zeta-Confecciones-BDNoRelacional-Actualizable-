@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,19 @@ Future<void> main() async {
   runApp(const ProviderScope(child: ZetaApp()));
 }
 
+/// Permite arrastrar con el mouse o el trackpad (web y escritorio), para que
+/// el gesto de "jalar para refrescar" funcione igual que en el celular.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
+
 class ZetaApp extends StatelessWidget {
   const ZetaApp({super.key});
 
@@ -20,6 +34,7 @@ class ZetaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Zeta Confecciones',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _AppScrollBehavior(),
       theme: buildTheme(),
       locale: const Locale('es', 'CO'),
       supportedLocales: const [Locale('es', 'CO'), Locale('es')],

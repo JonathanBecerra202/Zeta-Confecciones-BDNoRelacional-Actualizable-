@@ -16,6 +16,31 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tab = ref.watch(tabProvider);
+    // Las 4 pestañas viven en un IndexedStack (siempre en memoria), así que
+    // sus datos no se volverían a pedir solos. Al cambiar de pestaña se
+    // refrescan los datos de la pestaña a la que se entra.
+    ref.listen<int>(tabProvider, (prev, next) {
+      if (prev == next) return;
+      switch (next) {
+        case 0:
+          ref.invalidate(ordersProvider);
+          ref.invalidate(clientsProvider);
+          break;
+        case 1:
+          ref.invalidate(clientsProvider);
+          ref.invalidate(organizationsProvider);
+          ref.invalidate(departmentsProvider);
+          break;
+        case 2:
+          ref.invalidate(ordersProvider);
+          ref.invalidate(clientsProvider);
+          break;
+        case 3:
+          ref.invalidate(organizationsProvider);
+          ref.invalidate(departmentsProvider);
+          break;
+      }
+    });
     final profile = ref.watch(profileProvider).valueOrNull;
     final avatarUrl = ref.watch(myAvatarUrlProvider).valueOrNull;
     return Scaffold(

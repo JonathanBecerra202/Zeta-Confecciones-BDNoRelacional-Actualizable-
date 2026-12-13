@@ -23,6 +23,16 @@ class _DepartmentsPageState extends ConsumerState<DepartmentsPage> {
   final _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(organizationsProvider);
+      ref.invalidate(departmentsProvider);
+    });
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
